@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "@/app/actions/auth";
 
 const LINKS = [
   { href: "/today", label: "Today" },
@@ -11,11 +12,25 @@ const LINKS = [
   { href: "/settings", label: "Settings" },
 ];
 
+/** Sidebar on wide screens, a scrolling tab row on phones. */
 export function Nav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="no-print border-b border-line bg-surface">
-      <ul className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4">
+    <nav
+      aria-label="Main"
+      className="no-print flex shrink-0 flex-col gap-0.5 border-b border-line bg-surface px-3 py-3 md:w-56 md:border-r md:border-b-0 md:px-3.5 md:py-6"
+    >
+      <span className="hidden px-3 pb-4 text-lg font-bold tracking-[-0.01em] md:block">Planner</span>
+      <Link
+        href="/backlog#capture"
+        className="mb-3.5 hidden min-h-11 items-center justify-center gap-2 rounded-xl bg-fixed text-[15px] font-bold text-fixed-ink md:flex"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Capture
+      </Link>
+      <ul className="flex gap-1 overflow-x-auto md:flex-col md:gap-0.5">
         {LINKS.map(({ href, label }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -23,8 +38,8 @@ export function Nav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 items-center px-3 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-link ${
-                  active ? "text-ink border-b-2 border-ink" : "text-muted hover:text-ink"
+                className={`flex min-h-11 items-center rounded-[10px] px-3 text-[15px] whitespace-nowrap md:min-h-10 ${
+                  active ? "bg-chip font-bold text-ink" : "font-semibold text-ink-soft hover:text-ink"
                 }`}
               >
                 {label}
@@ -33,6 +48,11 @@ export function Nav() {
           );
         })}
       </ul>
+      <form action={signOut} className="mt-auto hidden pt-6 md:block">
+        <button type="submit" className="min-h-10 px-3 text-sm font-semibold text-muted hover:text-ink">
+          Sign out
+        </button>
+      </form>
     </nav>
   );
 }

@@ -1,0 +1,2 @@
+-- Local seed. Areas and settings are created by the on_auth_user_created trigger
+-- when the first user signs in, so nothing is needed here.

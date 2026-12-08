@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/*
+ * Theme tokens from the Design Brief's visual system ("Task App Design" canvas).
+ * Calm, paper-planner feel. One typeface: Figtree.
+ *
+ * - No red, ever. A planned day that has passed has no special colour.
+ * - Deadlines use a calm warm tone (--deadline / --deadline-tint).
+ * - Fixed items are dark (--fixed).
+ * - Over capacity is a soft hatch (--hatch-a / --hatch-b), not a warning colour.
+ *
+ * Dark values are derived from the light palette; the canvas only defines light.
+ */
+:root {
+  --ground: #f6f5f2;
+  --surface: #ffffff;
+  --line: #e4e2dd;
+  --line-strong: #d8d5cf;
+  --muted: #5c6370;
+  --ink-soft: #44484f;
+  --ink: #1f2328;
+  --chip: #f2f1ee;
+  --track: #ecebe5;
+  --link: #3f5f9e;
+  --link-hover: #2c4677;
+
+  --work: #3f5f9e;
+  --work-tint: #e9eef7;
+  --home: #b7791f;
+  --home-tint: #f8eedc;
+  --personal: #4f7f62;
+  --personal-tint: #e5efe8;
+
+  --deadline: #8e4a1c;
+  --deadline-tint: #f6e7db;
+  --fixed: #1f2328;
+  --fixed-ink: #ffffff;
+  --blocked-line: #9a968f;
+  --hatch-a: #d9b98f;
+  --hatch-b: #f1e3cf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #16181b;
+    --surface: #1f2226;
+    --line: #2f3338;
+    --line-strong: #3a3f45;
+    --muted: #a3a9b3;
+    --ink-soft: #c9cdd3;
+    --ink: #f2f1ee;
+    --chip: #2a2e33;
+    --track: #2f3338;
+    --link: #9db4e0;
+    --link-hover: #c2d1ee;
+
+    --work: #8ea8da;
+    --work-tint: #253048;
+    --home: #e0a854;
+    --home-tint: #3a2e1a;
+    --personal: #8dbb9e;
+    --personal-tint: #213229;
+
+    --deadline: #f0b98f;
+    --deadline-tint: #3d2a1d;
+    --fixed: #f2f1ee;
+    --fixed-ink: #1f2328;
+    --blocked-line: #7d7a74;
+    --hatch-a: #8a6f4c;
+    --hatch-b: #4a3d2c;
+  }
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-muted: var(--muted);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink: var(--ink);
+  --color-chip: var(--chip);
+  --color-track: var(--track);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-work: var(--work);
+  --color-work-tint: var(--work-tint);
+  --color-home: var(--home);
+  --color-home-tint: var(--home-tint);
+  --color-personal: var(--personal);
+  --color-personal-tint: var(--personal-tint);
+  --color-deadline: var(--deadline);
+  --color-deadline-tint: var(--deadline-tint);
+  --color-fixed: var(--fixed);
+  --color-fixed-ink: var(--fixed-ink);
+  --color-blocked-line: var(--blocked-line);
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+/* Over-capacity hatch used by capacity bars. */
+.hatch-over {
+  background: repeating-linear-gradient(135deg, var(--hatch-a) 0 4px, var(--hatch-b) 4px 8px);
+}
+
+/* Print: plain black on white; anything marked .no-print is hidden. */
+@media print {
+  :root {
+    --ground: #ffffff;
+    --surface: #ffffff;
+    --ink: #000000;
+    --ink-soft: #222222;
+    --muted: #333333;
+    --line: #999999;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

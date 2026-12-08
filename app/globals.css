@@ -31,6 +31,13 @@
   --home-tint: #f8eedc;
   --personal: #4f7f62;
   --personal-tint: #e5efe8;
+  --work-ink: #2c4677;
+  --work-line: #c5d2ea;
+  --home-ink: #6e4a12;
+  --home-line: #e6d3ae;
+  --personal-ink: #35593f;
+  --personal-line: #bfd6c6;
+  --day: #efede9;
 
   --deadline: #8e4a1c;
   --deadline-tint: #f6e7db;
@@ -61,6 +68,13 @@
     --home-tint: #3a2e1a;
     --personal: #8dbb9e;
     --personal-tint: #213229;
+    --work-ink: #c2d1ee;
+    --work-line: #3a4a6b;
+    --home-ink: #f0d2a2;
+    --home-line: #5a4626;
+    --personal-ink: #bcd9c6;
+    --personal-line: #35503f;
+    --day: #1b1e22;
 
     --deadline: #f0b98f;
     --deadline-tint: #3d2a1d;

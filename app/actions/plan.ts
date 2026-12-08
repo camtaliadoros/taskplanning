@@ -67,3 +67,34 @@ export async function saveWeekHours(weekStart: string, formData: FormData): Prom
   refresh();
   return { ok: true };
 }
+
+/** Tick a task done, or untick it back to planned. */
+export async function setTaskDone(id: string, done: boolean): Promise<PlanResult> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("tasks")
+    .update(done ? { status: "done", completed_at: new Date().toISOString() } : { status: "planned", completed_at: null })
+    .eq("id", id)
+    .in("status", done ? ["planned"] : ["done"]);
+  if (error) return { ok: false, error: "Couldn't update that task." };
+  refresh();
+  return { ok: true };
+}
+
+/** Change today's hours for one area (a per-day override of the week). */
+export async function saveDayHours(date: string, areaId: string, text: string): Promise<PlanResult> {
+  if (!DATE.test(date)) return { ok: false, error: "That isn't a valid day." };
+  const hours = parseHours(text);
+  if (hours === null || hours > 24) return { ok: false, error: "Use hours like 2h or 45m." };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "You've been signed out." };
+  const { error } = await supabase
+    .from("capacity_days")
+    .upsert({ user_id: user.id, date, area_id: areaId, hours }, { onConflict: "user_id,area_id,date" });
+  if (error) return { ok: false, error: "Couldn't save today's hours." };
+  refresh();
+  return { ok: true };
+}

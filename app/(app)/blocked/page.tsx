@@ -1,5 +1,6 @@
-import { Placeholder } from "@/components/placeholder";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return <Placeholder title="Blocked">Blocked tasks with their note and check-back date.</Placeholder>;
+/** The Blocked list lives beside the Backlog, as in the design. */
+export default function BlockedPage() {
+  redirect("/backlog#blocked");
 }

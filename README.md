@@ -10,13 +10,30 @@ dnd-kit, date-fns (weeks start Monday, Europe/London), Vercel, Vitest.
 
 ```bash
 pnpm install
-pnpm dev        # http://localhost:3000
+cp .env.example .env.local   # then fill in the values
+pnpm dev                     # http://localhost:3000
 ```
+
+### Supabase (free plan)
+
+1. Create a project at supabase.com (free plan, region London).
+2. In the SQL editor, run each file in `supabase/migrations/` in order
+   (or `pnpm exec supabase link` then `pnpm exec supabase db push`).
+3. Authentication > URL Configuration: set Site URL to your Vercel URL and add
+   `http://localhost:3000/auth/confirm` and `https://<your-app>.vercel.app/auth/confirm`
+   to Redirect URLs.
+4. Project Settings > API: copy the URL and publishable key into `.env.local`
+   (and into Vercel's environment variables), and set `ALLOWED_EMAIL` to your address.
+5. After your first sign-in, turn off "Allow new users to sign up" under
+   Authentication > Sign In / Providers, so nobody else can create an account.
+
+The first sign-in creates the Work, Home and Personal areas and default settings.
 
 ## Checks
 
 ```bash
 pnpm check      # lint, typecheck, unit tests, no-overdue check
+pnpm test:db    # apply migrations to a throwaway Postgres and test the rules
 pnpm build
 ```
 

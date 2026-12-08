@@ -12,6 +12,7 @@
  * Dark values are derived from the light palette; the canvas only defines light.
  */
 :root {
+  color-scheme: light dark;
   --ground: #f6f5f2;
   --surface: #ffffff;
   --line: #e4e2dd;

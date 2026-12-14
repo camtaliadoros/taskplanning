@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { getTaskTypes } from "@/app/actions/task-types";
 import { blockTask, deleteTask, unblockTask, updateTask } from "@/app/actions/tasks";
-import { isoToLondon } from "@/lib/planning/tasks";
+import type { TaskTypeOption } from "@/lib/db/task-types";
+import { formatEstimate, isoToLondon } from "@/lib/planning/tasks";
 import { SizeSlider } from "./size-slider";
 import type { AreaOption, ProjectOption, Task } from "./types";
 
@@ -35,17 +37,48 @@ export function TaskSheet({
   const [areaId, setAreaId] = useState(task?.area_id ?? "");
   const [projectChoice, setProjectChoice] = useState(task?.project_id ?? "");
   const [estimate, setEstimate] = useState(task?.estimate_minutes?.toString() ?? "");
+  const [typeChoice, setTypeChoice] = useState(task?.task_type_id ?? "");
+  const [types, setTypes] = useState<TaskTypeOption[]>([]);
+  const [filledFrom, setFilledFrom] = useState<string | null>(null);
 
   useEffect(() => {
     if (task) dialog.current?.showModal();
     else dialog.current?.close();
   }, [task]);
 
+  // Types and their averages load when the sheet opens.
+  const open = !!task;
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    getTaskTypes().then((t) => {
+      if (live) setTypes(t);
+    }).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [open]);
+
   if (!task) return <dialog ref={dialog} className="hidden" />;
 
   const fixed = task.fixed_start ? isoToLondon(task.fixed_start) : null;
   const fixedEnd = task.fixed_end ? isoToLondon(task.fixed_end).time : "";
   const areaProjects = projects.filter((p) => p.area_id === areaId);
+  const areaTypes = types.filter((t) => t.area_id === areaId);
+  const chosenType = types.find((t) => t.id === typeChoice) ?? null;
+  const suggested = chosenType?.stats?.suggestedMinutes ?? null;
+
+  function chooseType(id: string) {
+    setTypeChoice(id);
+    setFilledFrom(null);
+    const t = types.find((x) => x.id === id);
+    const minutes = t?.stats?.suggestedMinutes;
+    // Pre-fill an empty estimate from the type's average.
+    if (minutes && !(Number(estimate) > 0)) {
+      setEstimate(String(minutes));
+      setFilledFrom(t.name);
+    }
+  }
 
   function run(action: () => Promise<{ ok: boolean; error?: string; errors?: Record<string, string> }>) {
     startTransition(async () => {
@@ -86,7 +119,7 @@ export function TaskSheet({
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={label}>
             Area
-            <select name="area_id" value={areaId} onChange={(e) => { setAreaId(e.target.value); setProjectChoice(""); }} className={field}>
+            <select name="area_id" value={areaId} onChange={(e) => { setAreaId(e.target.value); setProjectChoice(""); setTypeChoice(""); }} className={field}>
               {areas.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
@@ -108,6 +141,25 @@ export function TaskSheet({
           </label>
         </div>
 
+        <label className={label}>
+          Type
+          <span className={hint}>What kind of task this is, like &ldquo;gallery edit&rdquo;. Estimates learn from your tracked time.</span>
+          <select name="task_type_id" value={typeChoice} onChange={(e) => chooseType(e.target.value)} className={field}>
+            <option value="">No type</option>
+            {areaTypes.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+            {typeChoice && typeChoice !== "new" && !areaTypes.some((t) => t.id === typeChoice) ? (
+              <option value={typeChoice}>Current type</option>
+            ) : null}
+            <option value="new">New type…</option>
+          </select>
+          {typeChoice === "new" ? (
+            <input name="new_task_type" placeholder="Type name, like Gallery edit" aria-label="New type name" className={field} />
+          ) : null}
+          <FieldError text={errors.task_type_id} />
+        </label>
+
         <fieldset className="flex flex-col gap-1.5">
           <legend className="text-sm font-semibold">Estimate</legend>
           <div className="flex flex-wrap items-center gap-3 pt-1.5">
@@ -128,6 +180,22 @@ export function TaskSheet({
               <span className="text-muted">min</span>
             </label>
           </div>
+          {chosenType?.stats && suggested ? (
+            <span className={`${hint} flex flex-wrap items-center gap-2`}>
+              {filledFrom
+                ? `Filled in from your last ${chosenType.stats.count} ${chosenType.name.toLowerCase()} tasks.`
+                : `Your last ${chosenType.stats.count} ${chosenType.name.toLowerCase()} tasks took about ${formatEstimate(suggested)}.`}
+              {!filledFrom && Number(estimate) !== suggested ? (
+                <button type="button" onClick={() => setEstimate(String(suggested))} className="min-h-8 font-semibold text-link hover:text-link-hover">
+                  Use {formatEstimate(suggested)}
+                </button>
+              ) : null}
+            </span>
+          ) : chosenType?.stats ? (
+            <span className={hint}>
+              {chosenType.stats.count} tracked so far. After 3, the estimate fills in from your average.
+            </span>
+          ) : null}
           <FieldError text={errors.estimate_minutes} />
         </fieldset>
 

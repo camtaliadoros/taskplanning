@@ -17,7 +17,7 @@ import {
 import { areaStyle } from "@/components/tasks/area-style";
 import type { TimerData, TimerTask } from "@/lib/db/timer";
 import type { TimerMode } from "@/lib/db/types";
-import { formatClock, formatDuration, formatEstimate, timerCaption } from "@/lib/planning";
+import { formatClock, formatDuration, formatEstimate, MIN_SAMPLES, timerCaption } from "@/lib/planning";
 import { CheckIcon, PauseIcon, PlayIcon, SkipIcon } from "./icons";
 import { useTimer } from "./use-timer";
 
@@ -145,7 +145,7 @@ export function TimerScreen({ data }: { data: TimerData }) {
       <ModePicker value={session.mode} onChange={(m) => act(() => setTimerMode(m))} disabled={pending} />
 
       <div className="flex flex-col items-center gap-1.5 pt-1 text-center">
-        <AreaChip task={task} />
+        <AreaChip task={task} suffix={data.taskType?.name} />
         <h1 className="text-2xl font-bold tracking-[-0.01em]">{task.title}</h1>
       </div>
 
@@ -174,6 +174,11 @@ export function TimerScreen({ data }: { data: TimerData }) {
         </div>
       </div>
 
+      {data.taskType?.stats && data.taskType.stats.count >= MIN_SAMPLES ? (
+        <p className="text-center text-[13px] text-muted">
+          Your last {data.taskType.stats.count} {data.taskType.name.toLowerCase()} tasks took {formatDuration(data.taskType.stats.avgActualMinutes * 60)} on average
+        </p>
+      ) : null}
       <p className="text-center text-[13px] text-muted">
         {data.priorSeconds > 0 || session.tracked
           ? `${formatDuration(view.taskSeconds)} on this task so far${task.estimate_minutes ? ` · estimate ${formatEstimate(task.estimate_minutes)}` : ""}`
@@ -289,12 +294,13 @@ function ModePicker({ value, onChange, disabled }: { value: TimerMode; onChange:
   );
 }
 
-function AreaChip({ task, start }: { task: TimerTask; start?: boolean }) {
+function AreaChip({ task, start, suffix }: { task: TimerTask; start?: boolean; suffix?: string }) {
   const s = areaStyle(task.area?.name ?? "", task.area?.colour ?? "#5C6370");
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full ${start ? "self-start" : "self-center"} px-2.5 py-1 text-[13px] font-semibold`} style={{ background: s.tint, color: s.ink }}>
       <span className="size-2 rounded-full" style={{ background: s.dot }} />
       {task.area?.name ?? "Task"}
+      {suffix ? ` · ${suffix}` : ""}
     </span>
   );
 }

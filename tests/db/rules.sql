@@ -223,12 +223,30 @@ $$, 'cannot time a done task');
 insert into public.tasks (title, area_id) select 'Left running', id from public.areas where name = 'Work';
 select public.timer_start((select id from public.tasks where title = 'Left running'), 'flow');
 
+-- Task type history: last 10 tracked, completed tasks per type.
+insert into public.task_types (name, area_id) select 'Gallery edit', id from public.areas where name = 'Work';
+insert into public.tasks (title, area_id, task_type_id, estimate_minutes)
+select 'Gallery ' || g, a.id, tt.id, 60
+from generate_series(1, 12) g, public.areas a, public.task_types tt
+where a.name = 'Work' and tt.name = 'Gallery edit';
+insert into public.time_entries (task_id, mode, started_at, ended_at)
+select id, 'flow', now() - interval '2 hours', now() - interval '1 hour' from public.tasks where title like 'Gallery %';
+update public.tasks set status = 'done', completed_at = now() - (substring(title from 9)::int || ' days')::interval
+where title like 'Gallery %' and title <> 'Gallery 12';
+do $$ begin
+  assert (select count(*) from public.task_type_recent) = 10, 'only the last 10 per type';
+  assert (select min(actual_seconds) from public.task_type_recent) = 3600, 'actual is the sum of entries';
+  assert not exists (select 1 from public.task_type_recent where title in ('Gallery 11', 'Gallery 12')), 'oldest and unfinished left out';
+  raise notice 'ok: task type history';
+end $$;
+
 -- User B sees nothing of A's.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
 do $$ begin
   assert (select count(*) from public.tasks) = 0, 'B sees no tasks of A';
   assert (select count(*) from public.time_entries) = 0, 'B sees no time entries of A';
   assert (select count(*) from public.timer_sessions) = 0, 'B sees no timer of A';
+  assert (select count(*) from public.task_type_recent) = 0, 'B sees no type history of A';
   assert public.timer_pause() is null or true, 'B pause is a no-op';
   raise notice 'ok: rls isolation';
 end $$;

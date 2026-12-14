@@ -42,6 +42,7 @@ export type TaskUpdate = {
   notes: string | null;
   area_id: string;
   project_id: string | null;
+  task_type_id: string | null;
   estimate_minutes: number | null;
   priority: number;
   impact: TaskImpact | null;
@@ -53,7 +54,7 @@ export type TaskUpdate = {
 
 export function parseTaskForm(
   form: FormLike,
-): { ok: true; value: TaskUpdate; newProject: string | null } | { ok: false; errors: Record<string, string> } {
+): { ok: true; value: TaskUpdate; newProject: string | null; newTaskType: string | null } | { ok: false; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
 
   const title = text(form, "title");
@@ -67,6 +68,13 @@ export function parseTaskForm(
   if (projectRaw === "new" && !newProject) errors.project_id = "Name the new project.";
   const project = projectRaw && projectRaw !== "new" ? projectRaw : null;
   if (project && !UUID.test(project)) errors.project_id = "Pick a project.";
+
+  const typeRaw = text(form, "task_type_id");
+  const newTaskType = typeRaw === "new" ? text(form, "new_task_type") : null;
+  if (typeRaw === "new" && !newTaskType) errors.task_type_id = "Name the new type.";
+  if (newTaskType && newTaskType.length > 80) errors.task_type_id = "Keep the type name short.";
+  const taskType = typeRaw && typeRaw !== "new" ? typeRaw : null;
+  if (taskType && !UUID.test(taskType)) errors.task_type_id = "Pick a type.";
 
   const estimate = parseEstimate(text(form, "estimate_minutes"));
   if (estimate === undefined) errors.estimate_minutes = "Minutes, like 30.";
@@ -105,11 +113,13 @@ export function parseTaskForm(
   return {
     ok: true,
     newProject,
+    newTaskType,
     value: {
       title,
       notes: text(form, "notes") || null,
       area_id: area,
       project_id: project,
+      task_type_id: taskType,
       estimate_minutes: estimate ?? null,
       priority,
       impact,

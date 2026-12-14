@@ -21,16 +21,26 @@ export type ListTask = {
   created_at: string;
 };
 
-/** Size buttons from the brief. */
-export const SIZE_PRESETS = [
-  { minutes: 15, label: "15m" },
-  { minutes: 60, label: "1h" },
-  { minutes: 240, label: "Half day" },
-] as const;
+/**
+ * The stops on the size slider, smallest first. Half day is 4h and a full day
+ * is 8h. Any other number of minutes can still be typed in the task sheet.
+ */
+export const SIZE_STEPS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480] as const;
+
+/** The slider stop nearest to an estimate; -1 for no estimate. */
+export function sizeStepIndex(minutes: number | null | undefined): number {
+  if (!minutes || minutes <= 0) return -1;
+  let best = 0;
+  SIZE_STEPS.forEach((step, i) => {
+    if (Math.abs(step - minutes) < Math.abs(SIZE_STEPS[best] - minutes)) best = i;
+  });
+  return best;
+}
 
 export function formatEstimate(minutes: number | null | undefined): string {
   if (!minutes || minutes <= 0) return "No estimate";
   if (minutes === 240) return "Half day";
+  if (minutes === 480) return "Full day";
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   if (h === 0) return `${m}m`;

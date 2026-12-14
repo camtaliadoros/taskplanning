@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { blockTask, deleteTask, unblockTask, updateTask } from "@/app/actions/tasks";
-import { isoToLondon, SIZE_PRESETS } from "@/lib/planning/tasks";
+import { isoToLondon } from "@/lib/planning/tasks";
+import { SizeSlider } from "./size-slider";
 import type { AreaOption, ProjectOption, Task } from "./types";
 
 const label = "flex flex-col gap-1.5 text-sm font-semibold";
@@ -109,20 +110,12 @@ export function TaskSheet({
 
         <fieldset className="flex flex-col gap-1.5">
           <legend className="text-sm font-semibold">Estimate</legend>
-          <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
-            {SIZE_PRESETS.map((s) => (
-              <button
-                key={s.minutes}
-                type="button"
-                aria-pressed={estimate === String(s.minutes)}
-                onClick={() => setEstimate(String(s.minutes))}
-                className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${
-                  estimate === String(s.minutes) ? "border-[1.5px] border-ink bg-chip" : "border border-line-strong bg-surface"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-3 pt-1.5">
+            <SizeSlider
+              label="Estimate"
+              value={Number(estimate) > 0 ? Number(estimate) : null}
+              onChange={(m) => setEstimate(m ? String(m) : "")}
+            />
             <label className="flex items-center gap-2 text-sm">
               <span className="sr-only">Estimate in minutes</span>
               <input

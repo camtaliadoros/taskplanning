@@ -9,6 +9,7 @@ import {
   londonToISO,
   plannedLabel,
   sizeBucket,
+  sizeStepIndex,
   sortBacklog,
   totalMinutes,
   type ListTask,
@@ -34,7 +35,16 @@ describe("formatEstimate", () => {
     [90, "1h 30m"],
     [240, "Half day"],
     [300, "5h"],
+    [480, "Full day"],
   ])("%s → %s", (m, label) => expect(formatEstimate(m)).toBe(label));
+});
+
+describe("sizeStepIndex", () => {
+  it("finds the nearest slider stop", () => {
+    expect([null, 0, 15, 20, 60, 100, 240, 480, 900].map(sizeStepIndex)).toEqual([
+      -1, -1, 0, 0, 3, 4, 7, 9, 9,
+    ]);
+  });
 });
 
 describe("sizeBucket", () => {

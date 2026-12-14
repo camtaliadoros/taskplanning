@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createTask } from "@/app/actions/tasks";
-import { SIZE_PRESETS } from "@/lib/planning/tasks";
 import { AreaDot } from "./chips";
+import { SizeSlider } from "./size-slider";
 import type { AreaOption } from "./types";
 
 export const OPEN_CAPTURE_EVENT = "open-capture";
@@ -116,23 +116,10 @@ export function CaptureDialog({ areas }: { areas: AreaOption[] }) {
         </fieldset>
 
         <input type="hidden" name="estimate_minutes" value={size ?? ""} />
-        <fieldset className="flex flex-wrap items-center gap-1.5">
-          <legend className="sr-only">Size</legend>
-          <span className="mr-1 text-[13px] text-muted">Size</span>
-          {SIZE_PRESETS.map((s) => (
-            <button
-              key={s.minutes}
-              type="button"
-              aria-pressed={size === s.minutes}
-              onClick={() => setSize(size === s.minutes ? null : s.minutes)}
-              className={`min-h-9 rounded-full px-3.5 text-[13px] font-semibold ${
-                size === s.minutes ? "border-[1.5px] border-ink bg-chip" : "border border-dashed border-line-strong"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </fieldset>
+        <div className="flex items-center gap-3">
+          <span className="text-[13px] text-muted">Size</span>
+          <SizeSlider value={size} onChange={setSize} />
+        </div>
 
         {message ? <p role="alert" className="text-sm font-semibold">{message}</p> : null}
 

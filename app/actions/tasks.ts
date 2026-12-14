@@ -42,6 +42,26 @@ export async function updateTask(id: string, formData: FormData): Promise<Action
     projectId = project.id;
   }
 
+  let taskTypeId = parsed.value.task_type_id;
+  if (parsed.newTaskType) {
+    const { data: existing } = await supabase
+      .from("task_types")
+      .select("id")
+      .eq("area_id", parsed.value.area_id)
+      .ilike("name", parsed.newTaskType.replace(/[%_\\]/g, "\\$&"))
+      .maybeSingle();
+    if (existing) taskTypeId = existing.id;
+    else {
+      const { data: created, error } = await supabase
+        .from("task_types")
+        .insert({ name: parsed.newTaskType, area_id: parsed.value.area_id })
+        .select("id")
+        .single();
+      if (error) return { ok: false, error: "Couldn't create that type." };
+      taskTypeId = created.id;
+    }
+  }
+
   // A planned day moves a backlog task into the plan; clearing it sends it back.
   let status: TaskStatus = current.status;
   if (status === "backlog" && parsed.value.planned_date) status = "planned";
@@ -49,7 +69,7 @@ export async function updateTask(id: string, formData: FormData): Promise<Action
 
   const { error } = await supabase
     .from("tasks")
-    .update({ ...parsed.value, project_id: projectId, status })
+    .update({ ...parsed.value, project_id: projectId, task_type_id: taskTypeId, status })
     .eq("id", id);
   if (error) return { ok: false, error: "Couldn't save your changes. Try again." };
   refresh();

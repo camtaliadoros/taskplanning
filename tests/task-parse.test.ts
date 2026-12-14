@@ -66,6 +66,18 @@ describe("parseTaskForm", () => {
     expect(created.ok && created.newProject).toBe("Garden redesign");
     expect(parseTaskForm(fd({ ...base, project_id: "new" })).ok).toBe(false);
   });
+
+  it("handles task types: existing, none, or a new one by name", () => {
+    const existing = parseTaskForm(fd({ ...base, task_type_id: PROJECT }));
+    expect(existing.ok && existing.value.task_type_id).toBe(PROJECT);
+    const none = parseTaskForm(fd(base));
+    expect(none.ok && none.value.task_type_id).toBeNull();
+    const created = parseTaskForm(fd({ ...base, task_type_id: "new", new_task_type: " Gallery edit " }));
+    expect(created.ok && created.newTaskType).toBe("Gallery edit");
+    expect(created.ok && created.value.task_type_id).toBeNull();
+    expect(parseTaskForm(fd({ ...base, task_type_id: "new" })).ok).toBe(false);
+    expect(parseTaskForm(fd({ ...base, task_type_id: "nope" })).ok).toBe(false);
+  });
 });
 
 describe("parseBlock", () => {

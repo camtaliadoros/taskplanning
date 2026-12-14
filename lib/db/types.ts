@@ -153,6 +153,19 @@ export type TimerSessionRow = Owned & {
   updated_at: string;
 };
 
+/** A row of the task_type_recent view: one of a type's last 10 tracked, completed tasks. */
+export type TaskTypeRecentRow = {
+  user_id: string;
+  task_id: string;
+  task_type_id: string;
+  area_id: string;
+  title: string;
+  estimate_minutes: number | null;
+  completed_at: string;
+  actual_seconds: number;
+  recency: number;
+};
+
 /** Columns the database fills in for you. */
 type Generated = "id" | "user_id" | "created_at" | "updated_at" | "duration_seconds";
 
@@ -178,7 +191,9 @@ export type Database = {
       user_settings: Table<UserSettingsRow, never>;
       timer_sessions: Table<TimerSessionRow, "task_id" | "mode" | "tracked">;
     };
-    Views: { [_ in never]: never };
+    Views: {
+      task_type_recent: { Row: TaskTypeRecentRow; Relationships: [] };
+    };
     Functions: {
       timer_start: { Args: { p_task_id: string; p_mode: TimerMode }; Returns: TimerSessionRow };
       timer_pause: { Args: Record<string, never>; Returns: TimerSessionRow | null };

@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "./server";
 import type { TimerSessionRow } from "./types";
-import { actualSeconds, todayISO, todayQueue, type TimerSettings } from "@/lib/planning";
+import { actualSeconds, todayISO, todayQueue, typeStats, type TimerSettings, type TypeStats } from "@/lib/planning";
 
 export type TimerTask = {
   id: string;
@@ -18,6 +18,8 @@ export type TimerData = {
   task: TimerTask | null;
   /** Time logged on this task before the current session. */
   priorSeconds: number;
+  /** The task's type and its recent average, when it has one. */
+  taskType: { name: string; stats: TypeStats | null } | null;
   settings: TimerSettings & { defaultMode: TimerSessionRow["mode"]; sound: boolean };
   /** Today's open tasks in queue order (fixed first), excluding the one being timed. */
   queue: TimerTask[];
@@ -48,13 +50,22 @@ export async function loadTimer(): Promise<TimerData> {
   const s = session.data ?? null;
   let task: TimerTask | null = null;
   let priorSeconds = 0;
+  let taskType: TimerData["taskType"] = null;
   if (s) {
     const [taskRow, entries] = await Promise.all([
-      supabase.from("tasks").select("id, title, estimate_minutes, area_id").eq("id", s.task_id).maybeSingle(),
+      supabase.from("tasks").select("id, title, estimate_minutes, area_id, task_type_id").eq("id", s.task_id).maybeSingle(),
       supabase.from("time_entries").select("started_at, ended_at").eq("task_id", s.task_id).lt("started_at", s.started_at),
     ]);
     task = taskRow.data ? toTimerTask(taskRow.data) : null;
     priorSeconds = actualSeconds(entries.data ?? [], new Date());
+    const typeId = taskRow.data?.task_type_id;
+    if (typeId) {
+      const [type, recent] = await Promise.all([
+        supabase.from("task_types").select("name").eq("id", typeId).maybeSingle(),
+        supabase.from("task_type_recent").select("task_type_id, estimate_minutes, completed_at, actual_seconds").eq("task_type_id", typeId),
+      ]);
+      if (type.data) taskType = { name: type.data.name, stats: typeStats(recent.data ?? []).get(typeId) ?? null };
+    }
   }
 
   const q = todayQueue(tasks.data ?? [], today);
@@ -69,6 +80,7 @@ export async function loadTimer(): Promise<TimerData> {
     session: s,
     task,
     priorSeconds,
+    taskType,
     settings: {
       defaultMode: st?.timer_default_mode ?? "flow",
       pomodoroWorkMinutes: st?.pomodoro_work_minutes ?? 25,

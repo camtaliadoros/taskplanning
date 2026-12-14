@@ -21,10 +21,11 @@ async function WeekContent({ searchParams }: Pick<PageProps<"/week">, "searchPar
   const weekEnd = addDaysISO(weekStart, 6);
 
   const supabase = await createClient();
-  const [areas, settings, capacity, tasks, backlog, blocked, projects] = await Promise.all([
+  const [areas, settings, capacity, capacityDays, tasks, backlog, blocked, projects] = await Promise.all([
     supabase.from("areas").select("id, name, colour, usual_week").order("sort_order"),
     supabase.from("user_settings").select("fill_target").maybeSingle(),
     supabase.from("capacity_weeks").select("area_id, hours").eq("week_start", weekStart),
+    supabase.from("capacity_days").select("area_id, date, hours").gte("date", weekStart).lte("date", addDaysISO(weekEnd, 7)),
     supabase
       .from("tasks")
       .select("*")
@@ -50,6 +51,7 @@ async function WeekContent({ searchParams }: Pick<PageProps<"/week">, "searchPar
         colour: a.colour,
         usualWeek: toUsualWeek(a.usual_week),
         savedHours: savedHours.get(a.id) ?? null,
+        dayOverrides: Object.fromEntries((capacityDays.data ?? []).filter((d) => d.area_id === a.id).map((d) => [d.date, Number(d.hours)])),
       }))}
       tasks={tasks.data ?? []}
       backlog={backlog.data ?? []}

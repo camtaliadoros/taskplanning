@@ -16,6 +16,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { moveTask, saveWeekHours } from "@/app/actions/plan";
+import { applyMoves } from "@/app/actions/review";
+import { MovePreviewPanel } from "@/components/plan/move-preview";
 import { CapacityBar } from "@/components/capacity-bar";
 import { areaStyle } from "@/components/tasks/area-style";
 import { AreaDot } from "@/components/tasks/chips";
@@ -30,6 +32,8 @@ import {
   formatHours,
   formatMinutes,
   isoToLondon,
+  nextWeekStart,
+  previewMove,
   sortBacklog,
   sumMinutes,
   weekDaysISO,
@@ -38,7 +42,7 @@ import {
   type UsualWeek,
 } from "@/lib/planning";
 
-export type WeekArea = { id: string; name: string; colour: string; usualWeek: UsualWeek; savedHours: number | null };
+export type WeekArea = { id: string; name: string; colour: string; usualWeek: UsualWeek; savedHours: number | null; dayOverrides: Record<string, number> };
 
 const BACKLOG = "backlog";
 
@@ -98,10 +102,53 @@ export function WeekView({
     });
   }
 
+  /** A drop onto a full day waits here for the user to confirm what happens. */
+  const [asking, setAsking] = useState<{ id: string; date: string; bumpId: string | null } | null>(null);
+
+  function areaDays(areaId: string) {
+    const a = areaById.get(areaId)!;
+    return { id: a.id, usualWeek: a.usualWeek, weekHours: weekHours(a.usualWeek, a.savedHours).hours, dayOverrides: a.dayOverrides };
+  }
+
+  function previewFor(id: string, date: string, bumpId: string | null) {
+    const task = all.find((t) => t.id === id);
+    if (!task || !areaById.has(task.area_id)) return null;
+    return previewMove({
+      task,
+      target: { kind: "day", date },
+      tasks: all,
+      area: areaDays(task.area_id),
+      // A bumped task goes later this week, or next week.
+      horizon: days.filter((d) => d > date && d >= today),
+      bumpId,
+    });
+  }
+
   function onDragEnd(e: DragEndEvent) {
     if (!e.over) return;
     const target = String(e.over.id);
-    move(String(e.active.id), target === BACKLOG ? null : target);
+    const id = String(e.active.id);
+    if (target === BACKLOG) return move(id, null);
+    const task = all.find((t) => t.id === id);
+    if (!task || task.planned_date === target) return;
+    const p = previewFor(id, target, null);
+    if (p && !p.fits) setAsking({ id, date: target, bumpId: null });
+    else move(id, target);
+  }
+
+  function confirmBump() {
+    if (!asking) return;
+    const p = previewFor(asking.id, asking.date, asking.bumpId);
+    if (!p) return;
+    const moves = [{ id: asking.id, to: asking.date }, ...p.chain.map((c) => ({ id: c.task.id, to: c.to === "next-week" ? nextWeekStart(c.from) : c.to }))];
+    setAsking(null);
+    setMessage("");
+    startTransition(async () => {
+      moves.forEach((m) => applyMove({ id: m.id, date: m.to }));
+      const result = await applyMoves(moves);
+      if (!result.ok) setMessage(result.error);
+      router.refresh();
+    });
   }
 
   return (
@@ -211,6 +258,47 @@ export function WeekView({
       ) : null}
 
       <TaskSheet key={editing?.id ?? "none"} task={editing} areas={areas} projects={projects} onClose={() => setEditing(null)} />
+
+      {asking
+        ? (() => {
+            const p = previewFor(asking.id, asking.date, asking.bumpId);
+            const task = all.find((t) => t.id === asking.id);
+            const area = task ? areaById.get(task.area_id) : undefined;
+            if (!p || !task || !area) return null;
+            return (
+              <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/30 p-4 sm:items-center" onClick={() => setAsking(null)}>
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="move-heading"
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.key === "Escape" && setAsking(null)}
+                  className="flex w-full max-w-md flex-col gap-3 rounded-2xl bg-surface p-4 shadow-xl"
+                >
+                  <h2 id="move-heading" className="text-base font-bold">
+                    That day is full
+                  </h2>
+                  <MovePreviewPanel
+                    preview={p}
+                    date={asking.date}
+                    today={today}
+                    colour={areaStyle(area.name, area.colour).dot}
+                    movingTitle={task.title}
+                    onAccept={confirmBump}
+                    onPickAnother={(bumpId) => setAsking({ ...asking, bumpId })}
+                    onGoOver={() => {
+                      setAsking(null);
+                      move(asking.id, asking.date);
+                    }}
+                  />
+                  <button type="button" autoFocus onClick={() => setAsking(null)} className="min-h-11 text-sm font-semibold text-link">
+                    Cancel, leave it where it was
+                  </button>
+                </div>
+              </div>
+            );
+          })()
+        : null}
     </div>
   );
 }
@@ -236,6 +324,11 @@ function WeekHeader({ weekStart, today }: { weekStart: string; today: string }) 
       </Link>
       {weekStart !== current ? (
         <Link href="/week" className="ml-1 min-h-11 content-center text-sm font-semibold text-link">Back to this week</Link>
+      ) : null}
+      {weekStart >= current ? (
+        <Link href={`/week/plan?week=${weekStart}`} className="ml-auto flex min-h-11 items-center rounded-xl bg-fixed px-4 text-sm font-bold text-fixed-ink">
+          Plan the week
+        </Link>
       ) : null}
     </div>
   );

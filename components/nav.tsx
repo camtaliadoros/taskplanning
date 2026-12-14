@@ -7,6 +7,7 @@ import { CaptureButton } from "@/components/tasks/capture-dialog";
 
 const LINKS = [
   { href: "/today", label: "Today" },
+  { href: "/timer", label: "Timer" },
   { href: "/week", label: "Week" },
   { href: "/backlog", label: "Backlog" },
   { href: "/blocked", label: "Blocked" },

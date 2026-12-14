@@ -5,11 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import { saveDayHours, setTaskDone } from "@/app/actions/plan";
+import { startTimer } from "@/app/actions/timer";
 import { CapacityBar } from "@/components/capacity-bar";
 import { areaStyle } from "@/components/tasks/area-style";
 import { DueChip } from "@/components/tasks/chips";
 import { TaskSheet } from "@/components/tasks/task-sheet";
 import type { ProjectOption, Task } from "@/components/tasks/types";
+import { PlayIcon } from "@/components/timer/icons";
+import { NowPlaying } from "@/components/timer/now-playing";
+import type { TimerData } from "@/lib/db/timer";
 import {
   dayHours,
   fill,
@@ -39,11 +43,13 @@ export function TodayView({
   areas,
   tasks,
   projects,
+  timer,
 }: {
   today: string;
   areas: TodayArea[];
   tasks: Task[];
   projects: ProjectOption[];
+  timer: TimerData;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -75,6 +81,17 @@ export function TodayView({
     });
   }
 
+  function onStart(task: Task) {
+    setMessage("");
+    startTransition(async () => {
+      const result = await startTimer(task.id, timer.settings.defaultMode);
+      if (!result.ok) setMessage(result.error);
+      else router.push("/timer");
+    });
+  }
+
+  const timingId = timer.session?.task_id ?? null;
+
   function onPick() {
     const t = pickOne(q, today);
     if (!t) return;
@@ -102,6 +119,8 @@ export function TodayView({
           </svg>
         </Link>
       </header>
+
+      <NowPlaying data={timer} />
 
       <section aria-label="Today's hours" className="grid grid-cols-[repeat(auto-fit,minmax(100px,1fr))] gap-2">
         {areas.map((a) => (
@@ -149,11 +168,11 @@ export function TodayView({
 
       <ul className="flex flex-col gap-2">
         {q.now.map((t) => (
-          <TaskRow key={t.id} task={t} area={areaById.get(t.area_id)} highlight={highlight === t.id} onToggle={onToggle} onOpen={setEditing} />
+          <TaskRow key={t.id} task={t} area={areaById.get(t.area_id)} highlight={highlight === t.id} timing={timingId === t.id} onToggle={onToggle} onOpen={setEditing} onStart={onStart} />
         ))}
         {showLater
           ? q.later.map((t) => (
-              <TaskRow key={t.id} task={t} area={areaById.get(t.area_id)} highlight={highlight === t.id} onToggle={onToggle} onOpen={setEditing} />
+              <TaskRow key={t.id} task={t} area={areaById.get(t.area_id)} highlight={highlight === t.id} timing={timingId === t.id} onToggle={onToggle} onOpen={setEditing} onStart={onStart} />
             ))
           : null}
       </ul>
@@ -211,14 +230,18 @@ function TaskRow({
   task,
   area,
   highlight,
+  timing,
   onToggle,
   onOpen,
+  onStart,
 }: {
   task: Task;
   area: TodayArea | undefined;
   highlight?: boolean;
+  timing?: boolean;
   onToggle: (t: Task) => void;
   onOpen: (t: Task) => void;
+  onStart?: (t: Task) => void;
 }) {
   const s = areaStyle(area?.name ?? "", area?.colour ?? "#5C6370");
   const done = task.status === "done";
@@ -254,6 +277,22 @@ function TaskRow({
           {task.deadline ? <DueChip date={task.deadline} /> : null}
         </span>
       </button>
+      {onStart && !done ? (
+        timing ? (
+          <Link href="/timer" aria-label={`Open the timer: ${task.title}`} className="flex size-11 flex-none items-center justify-center rounded-full text-[13px] font-semibold" style={{ color: s.ink }}>
+            <span className="size-2.5 animate-pulse rounded-full" style={{ background: s.dot }} />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onStart(task)}
+            aria-label={`Start the timer: ${task.title}`}
+            className="flex size-11 flex-none items-center justify-center rounded-full bg-surface/70 text-ink"
+          >
+            <PlayIcon size={18} />
+          </button>
+        )
+      ) : null}
     </li>
   );
 }

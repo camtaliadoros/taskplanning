@@ -136,6 +136,23 @@ export type UserSettingsRow = Owned & Stamped & {
   weekly_plan_day: number;
 };
 
+export type TimerPhase = "focus" | "break";
+
+export type TimerSessionRow = Owned & {
+  task_id: string;
+  mode: TimerMode;
+  phase: TimerPhase;
+  phase_banked_seconds: number;
+  running_since: string | null;
+  focus_banked_seconds: number;
+  nudge_from_seconds: number;
+  break_minutes: number | null;
+  tracked: boolean;
+  entry_id: string | null;
+  started_at: string;
+  updated_at: string;
+};
+
 /** Columns the database fills in for you. */
 type Generated = "id" | "user_id" | "created_at" | "updated_at" | "duration_seconds";
 
@@ -159,9 +176,19 @@ export type Database = {
       capacity_days: Table<CapacityDayRow, "date" | "area_id" | "hours">;
       time_entries: Table<TimeEntryRow, "task_id" | "mode">;
       user_settings: Table<UserSettingsRow, never>;
+      timer_sessions: Table<TimerSessionRow, "task_id" | "mode" | "tracked">;
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      timer_start: { Args: { p_task_id: string; p_mode: TimerMode }; Returns: TimerSessionRow };
+      timer_pause: { Args: Record<string, never>; Returns: TimerSessionRow | null };
+      timer_resume: { Args: Record<string, never>; Returns: TimerSessionRow | null };
+      timer_start_break: { Args: { p_minutes: number; p_at?: string | null }; Returns: TimerSessionRow | null };
+      timer_end_break: { Args: { p_run: boolean; p_at?: string | null }; Returns: TimerSessionRow | null };
+      timer_keep_going: { Args: Record<string, never>; Returns: TimerSessionRow | null };
+      timer_set_mode: { Args: { p_mode: TimerMode }; Returns: TimerSessionRow | null };
+      timer_finish: { Args: { p_done: boolean }; Returns: string | null };
+    };
     Enums: {
       task_status: TaskStatus;
       task_impact: TaskImpact;

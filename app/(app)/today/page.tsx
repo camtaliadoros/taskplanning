@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { loadTimer } from "@/lib/db/timer";
 import { loadToday } from "@/lib/db/today";
 import { TodayView } from "./today-view";
 
@@ -11,6 +12,6 @@ export default function TodayPage() {
 }
 
 async function TodayContent() {
-  const data = await loadToday();
-  return <TodayView {...data} />;
+  const [data, timer] = await Promise.all([loadToday(), loadTimer()]);
+  return <TodayView {...data} timer={timer} />;
 }

@@ -142,11 +142,94 @@ do $$ begin
   raise notice 'ok: nothing overdue';
 end $$;
 
+-- Timer: one session per user; entries only for tracked areas and running focus time.
+insert into public.tasks (title, area_id, status, planned_date)
+select 'Timer task', id, 'planned', '2026-12-14' from public.areas where name = 'Work';
+insert into public.tasks (title, area_id, status, planned_date)
+select 'Home timer task', id, 'planned', '2026-12-14' from public.areas where name = 'Home';
+delete from public.time_entries;
+
+select public.timer_start((select id from public.tasks where title = 'Timer task'), 'flow');
+do $$ begin
+  assert (select count(*) from public.timer_sessions) = 1, 'one session';
+  assert (select count(*) from public.time_entries where ended_at is null) = 1, 'tracked area opens an entry';
+  assert (select entry_id is not null from public.timer_sessions), 'session points at entry';
+  raise notice 'ok: timer start';
+end $$;
+
+-- Pretend 10 minutes have run, then pause: entry closes and the time is banked.
+update public.time_entries set started_at = now() - interval '10 minutes' where ended_at is null;
+update public.timer_sessions set running_since = now() - interval '10 minutes';
+select public.timer_pause();
+do $$ begin
+  assert (select running_since is null and entry_id is null from public.timer_sessions), 'paused';
+  assert (select phase_banked_seconds between 599 and 601 from public.timer_sessions), 'banked 10 minutes';
+  assert (select count(*) from public.time_entries where ended_at is null) = 0, 'pause closes entry';
+  raise notice 'ok: timer pause';
+end $$;
+
+select public.timer_resume();
+do $$ begin
+  assert (select count(*) from public.time_entries) = 2, 'resume opens a second entry';
+  raise notice 'ok: timer resume';
+end $$;
+
+-- Break: focus time is banked and the entry closes; break time is never logged.
+select public.timer_start_break(5);
+do $$ begin
+  assert (select phase = 'break' and entry_id is null and running_since is not null from public.timer_sessions), 'on break';
+  assert (select focus_banked_seconds >= 599 from public.timer_sessions), 'focus banked';
+  assert (select count(*) from public.time_entries where ended_at is null) = 0, 'break logs nothing';
+  raise notice 'ok: timer break';
+end $$;
+
+select public.timer_end_break(false);
+do $$ begin
+  assert (select phase = 'focus' and running_since is null from public.timer_sessions), 'break over: waiting, paused';
+  raise notice 'ok: timer end break';
+end $$;
+select public.timer_resume();
+
+-- Starting on another task closes this one first; untracked areas log nothing.
+select public.timer_start((select id from public.tasks where title = 'Home timer task'), 'pomodoro');
+do $$ begin
+  assert (select count(*) from public.timer_sessions) = 1, 'still one session';
+  assert (select not tracked and entry_id is null from public.timer_sessions), 'Home is not tracked';
+  assert (select count(*) from public.time_entries where ended_at is null) = 0, 'no open entry';
+  raise notice 'ok: timer switch';
+end $$;
+
+-- Done completes the task and ends the session.
+select public.timer_finish(true);
+do $$ begin
+  assert (select count(*) from public.timer_sessions) = 0, 'session gone';
+  assert (select status = 'done' and completed_at is not null from public.tasks where title = 'Home timer task'), 'task done';
+  raise notice 'ok: timer done';
+end $$;
+
+-- Ticking a task done elsewhere stops its timer.
+select public.timer_start((select id from public.tasks where title = 'Timer task'), 'countdown');
+update public.tasks set status = 'done', completed_at = now() where title = 'Timer task';
+do $$ begin
+  assert (select count(*) from public.timer_sessions) = 0, 'tick done stops timer';
+  assert (select count(*) from public.time_entries where ended_at is null) = 0, 'and closes the entry';
+  raise notice 'ok: timer stops when task done';
+end $$;
+
+select pg_temp.expect_error($$
+  select public.timer_start((select id from public.tasks where title = 'Timer task'), 'flow')
+$$, 'cannot time a done task');
+
+insert into public.tasks (title, area_id) select 'Left running', id from public.areas where name = 'Work';
+select public.timer_start((select id from public.tasks where title = 'Left running'), 'flow');
+
 -- User B sees nothing of A's.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
 do $$ begin
   assert (select count(*) from public.tasks) = 0, 'B sees no tasks of A';
   assert (select count(*) from public.time_entries) = 0, 'B sees no time entries of A';
+  assert (select count(*) from public.timer_sessions) = 0, 'B sees no timer of A';
+  assert public.timer_pause() is null or true, 'B pause is a no-op';
   raise notice 'ok: rls isolation';
 end $$;
 

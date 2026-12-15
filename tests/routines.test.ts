@@ -150,6 +150,7 @@ describe("describeRoutine", () => {
     expect(describeRoutine(routine({ days_of_week: [1, 2, 3, 4, 5, 6, 7] }))).toBe("Every day");
     expect(describeRoutine(routine({ days_of_week: [5, 1, 2, 3, 4] }))).toBe("Weekdays");
     expect(describeRoutine(routine({ days_of_week: [1, 3, 5] }))).toBe("Mon, Wed, Fri");
+    expect(describeRoutine(routine({ days_of_week: [7] }))).toBe("Every Sun");
     expect(describeRoutine(routine({ days_of_week: [7], interval: 2 }))).toBe("Every 2 weeks on Sun");
     expect(describeRoutine(routine({ day_mode: "any_day", times_per_period: 2 }))).toBe("2 times a week");
     expect(describeRoutine(routine({ day_mode: "any_day" }))).toBe("Once a week");

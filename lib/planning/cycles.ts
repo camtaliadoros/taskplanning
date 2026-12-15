@@ -139,7 +139,7 @@ export type CycleProject = { id: string; slot: number | null; deadline: string |
 export type CycleTask = {
   id: string;
   project_id: string | null;
-  status: "backlog" | "planned" | "done" | "blocked";
+  status: "backlog" | "planned" | "done" | "blocked" | "skipped";
   estimate_minutes: number | null;
   fixed_start: string | null;
   fixed_end: string | null;
@@ -197,7 +197,7 @@ export function spreadCycle(input: {
 
   const room = input.weekStarts.map((_, i) => (i + 1 < from ? 0 : Math.max(0, input.room[i] ?? 0)));
   const projectById = new Map(input.projects.map((p) => [p.id, p]));
-  const mine = input.tasks.filter((t) => t.project_id && projectById.has(t.project_id) && t.status !== "blocked");
+  const mine = input.tasks.filter((t) => t.project_id && projectById.has(t.project_id) && t.status !== "blocked" && t.status !== "skipped");
 
   // Done tasks stay where they were.
   const open: CycleTask[] = [];
@@ -258,7 +258,7 @@ export function spreadCycle(input: {
 export function projectWeekMinutes(tasks: readonly CycleTask[], projectId: string, weeks: number, weekOf?: Readonly<Record<string, number>>): number[] {
   const out = Array.from({ length: weeks }, () => 0);
   for (const t of tasks) {
-    if (t.project_id !== projectId || t.status === "blocked") continue;
+    if (t.project_id !== projectId || t.status === "blocked" || t.status === "skipped") continue;
     const w = weekOf?.[t.id] ?? t.cycle_week;
     if (w && w >= 1 && w <= weeks) out[w - 1] += planMinutes(t);
   }
@@ -302,7 +302,7 @@ export function cycleHealth<T extends CycleTask>(input: {
 }): ProjectHealth<T>[] {
   const { currentWeek, weekStarts, room, projects } = input;
   const n = weekStarts.length;
-  const tasks = input.tasks.filter((t) => t.status !== "blocked" && !!t.project_id);
+  const tasks = input.tasks.filter((t) => t.status !== "blocked" && t.status !== "skipped" && !!t.project_id);
   const dueWeekOf = (d: string | null) => {
     if (!d) return null;
     const idx = weekStarts.findIndex((ws) => d <= addDaysISO(ws, 6));

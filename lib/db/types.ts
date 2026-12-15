@@ -6,10 +6,11 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-export type TaskStatus = "backlog" | "planned" | "done" | "blocked";
+/** "skipped" is only for a missed routine copy: kept for the record, never shown. */
+export type TaskStatus = "backlog" | "planned" | "done" | "blocked" | "skipped";
 export type TaskImpact = "high" | "medium" | "low";
 export type TimerMode = "pomodoro" | "flow" | "countdown";
-export type RoutineRule = "workday" | "weekly" | "monthly" | "cycle" | "custom";
+export type RoutineRule = "workday" | "weekly" | "monthly" | "cycle" | "custom" | "every_n_days";
 export type RoutineDayMode = "set_day" | "any_day";
 export type MissedPolicy = "skip" | "move_once";
 export type CycleStatus = "draft" | "active" | "done";
@@ -65,7 +66,9 @@ export type RoutineRow = Owned & Stamped & {
   times_per_period: number;
   interval: number;
   day_mode: RoutineDayMode;
-  day_of_week: number | null;
+  /** ISO weekdays, Monday = 1 ... Sunday = 7. */
+  days_of_week: number[];
+  starts_on: string;
   missed_policy: MissedPolicy;
   active: boolean;
 };
@@ -95,6 +98,8 @@ export type TaskRow = Owned & Stamped & {
   completed_at: string | null;
   routine_id: string | null;
   occurrence_key: string | null;
+  /** A routine copy already moved once; it is skipped rather than moved again. */
+  routine_moved: boolean;
 };
 
 export type CapacityWeekRow = Owned & Stamped & {

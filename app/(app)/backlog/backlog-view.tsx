@@ -263,6 +263,7 @@ function placeholderTask(title: string, areaId: string): Task {
     top_pick_date: null,
     completed_at: null,
     routine_id: null,
+    routine_moved: false,
     occurrence_key: null,
     created_at: now,
     updated_at: now,

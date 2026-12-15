@@ -23,7 +23,7 @@ export type PlanTask = {
   id: string;
   title: string;
   area_id: string;
-  status: "backlog" | "planned" | "done" | "blocked";
+  status: "backlog" | "planned" | "done" | "blocked" | "skipped";
   planned_date: string | null;
   estimate_minutes: number | null;
   fixed_start: string | null;
@@ -136,7 +136,7 @@ export function suggestWeek<T extends PlanTask>(input: {
     const available = Math.max(0, Math.round(area.availableMinutes));
     const target = Math.round(available * fillTarget);
     const reserve = Math.min(Math.max(0, Math.round(area.reserveMinutes ?? 0)), target);
-    const mine = tasks.filter((t) => t.area_id === area.id && t.status !== "done" && t.status !== "blocked");
+    const mine = tasks.filter((t) => t.area_id === area.id && t.status !== "done" && t.status !== "blocked" && t.status !== "skipped");
 
     const suggestions: Suggestion<T>[] = [];
     const more: Suggestion<T>[] = [];
@@ -222,7 +222,7 @@ export function dayAvailableMinutes(area: AreaDays, date: ISODate): number {
 /** Minutes already planned for an area on a day (done tasks count: they used the time). */
 export function dayUsedMinutes(tasks: readonly PlanTask[], areaId: string, date: ISODate, exclude?: ReadonlySet<string>): number {
   return tasks
-    .filter((t) => t.area_id === areaId && t.planned_date === date && t.status !== "blocked" && t.status !== "backlog" && !exclude?.has(t.id))
+    .filter((t) => t.area_id === areaId && t.planned_date === date && t.status !== "blocked" && t.status !== "backlog" && t.status !== "skipped" && !exclude?.has(t.id))
     .reduce((sum, t) => sum + planMinutes(t), 0);
 }
 

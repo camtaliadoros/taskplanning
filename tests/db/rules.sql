@@ -117,6 +117,33 @@ select pg_temp.expect_error($$
   select 'Weekly admin', r.area_id, r.id, '2027-W03' from public.routines r
 $$, 'routine occurrence unique');
 
+-- Routines with several set weekdays ("every day except Wednesday").
+insert into public.routines (title, area_id, duration_minutes, rule, day_mode, days_of_week)
+select 'Workout', id, 45, 'weekly', 'set_day', '{1,2,4,5,6,7}' from public.areas where name = 'Personal';
+insert into public.routines (title, area_id, duration_minutes, rule, "interval")
+select 'Water plants', id, 10, 'every_n_days', 3 from public.areas where name = 'Home';
+do $$ begin
+  assert (select days_of_week from public.routines where title = 'Workout') = '{1,2,4,5,6,7}'::smallint[], 'days saved';
+  assert (select starts_on from public.routines where title = 'Water plants') = current_date, 'starts today by default';
+  raise notice 'ok: routine set days';
+end $$;
+select pg_temp.expect_error($$
+  insert into public.routines (title, area_id, duration_minutes, rule, day_mode)
+  select 'No days', id, 10, 'weekly', 'set_day' from public.areas where name = 'Home'
+$$, 'set-day routine needs at least one day');
+select pg_temp.expect_error($$
+  insert into public.routines (title, area_id, duration_minutes, rule, day_mode, days_of_week)
+  select 'Bad day', id, 10, 'weekly', 'set_day', '{8}' from public.areas where name = 'Home'
+$$, 'weekdays are 1 to 7');
+
+-- A missed routine copy can be marked skipped; only routine copies can be marked moved.
+insert into public.tasks (title, area_id, routine_id, occurrence_key, status, planned_date, estimate_minutes)
+select 'Workout', r.area_id, r.id, '2026-12-14', 'skipped', '2026-12-14', 45 from public.routines r where r.title = 'Workout';
+update public.tasks set routine_moved = true where occurrence_key = '2026-12-14';
+select pg_temp.expect_error($$
+  update public.tasks set routine_moved = true where title = 'pick 1'
+$$, 'only routine copies are marked moved');
+
 -- One running timer per user.
 insert into public.time_entries (task_id, mode)
 select id, 'flow' from public.tasks where title = 'Client call';

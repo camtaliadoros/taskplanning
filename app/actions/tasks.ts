@@ -28,8 +28,11 @@ export async function updateTask(id: string, formData: FormData): Promise<Action
   if (!parsed.ok) return { ok: false, error: "Some fields need a look.", errors: parsed.errors };
 
   const supabase = await createClient();
-  const { data: current, error: readError } = await supabase.from("tasks").select("status").eq("id", id).single();
+  const { data: current, error: readError } = await supabase.from("tasks").select("status, routine_id").eq("id", id).single();
   if (readError || !current) return { ok: false, error: "That task no longer exists." };
+  if (current.routine_id && !parsed.value.planned_date) {
+    return { ok: false, error: "A routine needs a day. Pause the routine on the Routines page instead.", errors: { planned_date: "Pick a day." } };
+  }
 
   let projectId = parsed.value.project_id;
   if (parsed.newProject) {

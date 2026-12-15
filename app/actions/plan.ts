@@ -21,10 +21,11 @@ export async function moveTask(id: string, date: string | null): Promise<PlanRes
   const supabase = await createClient();
   const { data: task } = await supabase
     .from("tasks")
-    .select("status, fixed_start, planned_date")
+    .select("status, fixed_start, planned_date, routine_id")
     .eq("id", id)
     .single();
   if (!task) return { ok: false, error: "That task no longer exists." };
+  if (task.routine_id && date === null) return { ok: false, error: "Routines don't go in the backlog. Pause the routine on the Routines page instead." };
   if (task.fixed_start) return { ok: false, error: "Fixed tasks stay at their time. Edit the task to change it." };
   if (task.status === "done") return { ok: false, error: "That task is already done." };
   if (task.status === "blocked") return { ok: false, error: "Unblock the task before planning it." };

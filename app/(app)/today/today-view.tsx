@@ -10,6 +10,7 @@ import { CapacityBar } from "@/components/capacity-bar";
 import { areaStyle } from "@/components/tasks/area-style";
 import { DueChip } from "@/components/tasks/chips";
 import { TaskSheet } from "@/components/tasks/task-sheet";
+import { TodayRoutines, type UpcomingRoutine } from "@/components/routines/today-routines";
 import type { ProjectOption, Task } from "@/components/tasks/types";
 import { PlayIcon } from "@/components/timer/icons";
 import { NowPlaying } from "@/components/timer/now-playing";
@@ -45,8 +46,10 @@ export function TodayView({
   projects,
   timer,
   prompt,
+  upcomingRoutines = [],
 }: {
   prompt?: React.ReactNode;
+  upcomingRoutines?: UpcomingRoutine[];
   today: string;
   areas: TodayArea[];
   tasks: Task[];
@@ -69,7 +72,9 @@ export function TodayView({
     ),
   );
 
-  const q = todayQueue(items, today);
+  // Routines get their own tick list; the "3 at a time" queue is for tasks.
+  const q = todayQueue(items.filter((t) => !t.routine_id), today);
+  const routines = items.filter((t) => t.routine_id && t.planned_date === today && (t.status === "planned" || t.status === "done"));
   const areaById = new Map(areas.map((a) => [a.id, a]));
   const doneCount = q.done.length;
 
@@ -131,6 +136,8 @@ export function TodayView({
           <AreaHours key={a.id} area={a} today={today} plannedMinutes={sumMinutes(items.filter((t) => t.area_id === a.id))} />
         ))}
       </section>
+
+      <TodayRoutines today={today} routines={routines} upcoming={upcomingRoutines} areaById={areaById} onToggle={onToggle} onOpen={setEditing} />
 
       {q.fixed.map((t) => {
         const a = areaById.get(t.area_id);

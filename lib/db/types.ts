@@ -141,6 +141,13 @@ export type UserSettingsRow = Owned & Stamped & {
   weekly_plan_day: number;
 };
 
+export type FocusLineRow = Owned & {
+  id: string;
+  body: string;
+  starts_on: string;
+  created_at: string;
+};
+
 export type TimerPhase = "focus" | "break";
 
 export type TimerSessionRow = Owned & {
@@ -195,6 +202,7 @@ export type Database = {
       time_entries: Table<TimeEntryRow, "task_id" | "mode">;
       user_settings: Table<UserSettingsRow, never>;
       timer_sessions: Table<TimerSessionRow, "task_id" | "mode" | "tracked">;
+      focus_lines: Table<FocusLineRow, "body" | "starts_on">;
     };
     Views: {
       task_type_recent: { Row: TaskTypeRecentRow; Relationships: [] };

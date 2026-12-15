@@ -267,6 +267,17 @@ do $$ begin
   raise notice 'ok: task type history';
 end $$;
 
+-- Cycles: only one active at a time; focus lines are private.
+insert into public.cycles (name, start_date, status) values ('Cycle 1', '2027-01-04', 'active');
+insert into public.cycles (name, start_date, status) values ('Cycle 2', '2027-03-01', 'draft');
+select pg_temp.expect_error($$
+  update public.cycles set status = 'active' where name = 'Cycle 2'
+$$, 'only one active cycle');
+insert into public.focus_lines (body, starts_on) values ('Sleep by 11, walk daily', '2027-01-04');
+select pg_temp.expect_error($$
+  insert into public.focus_lines (body, starts_on) values ('   ', '2027-01-04')
+$$, 'focus line needs text');
+
 -- User B sees nothing of A's.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
 do $$ begin
@@ -274,6 +285,8 @@ do $$ begin
   assert (select count(*) from public.time_entries) = 0, 'B sees no time entries of A';
   assert (select count(*) from public.timer_sessions) = 0, 'B sees no timer of A';
   assert (select count(*) from public.task_type_recent) = 0, 'B sees no type history of A';
+  assert (select count(*) from public.focus_lines) = 0, 'B sees no focus lines of A';
+  assert (select count(*) from public.cycles) = 0, 'B sees no cycles of A';
   assert public.timer_pause() is null or true, 'B pause is a no-op';
   raise notice 'ok: rls isolation';
 end $$;

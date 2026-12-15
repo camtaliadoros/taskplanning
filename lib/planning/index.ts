@@ -6,4 +6,5 @@ export * from "./today";
 export * from "./timer";
 export * from "./insights";
 export * from "./plan";
+export * from "./routines";
 export * from "./cycles";

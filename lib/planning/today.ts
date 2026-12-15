@@ -7,7 +7,7 @@ import type { ISODate } from "./dates";
 
 export type TodayTask = {
   id: string;
-  status: "backlog" | "planned" | "done" | "blocked";
+  status: "backlog" | "planned" | "done" | "blocked" | "skipped";
   planned_date: string | null;
   fixed_start: string | null;
   top_pick_date: string | null;
@@ -30,7 +30,7 @@ export type TodayQueue<T> = {
 export const AT_A_TIME = 3;
 
 export function todayQueue<T extends TodayTask>(tasks: readonly T[], today: ISODate, atATime = AT_A_TIME): TodayQueue<T> {
-  const mine = tasks.filter((t) => t.planned_date === today && t.status !== "blocked");
+  const mine = tasks.filter((t) => t.planned_date === today && t.status !== "blocked" && t.status !== "skipped");
   const fixed = mine.filter((t) => t.fixed_start).sort((a, b) => a.fixed_start!.localeCompare(b.fixed_start!));
   const flexible = mine.filter((t) => !t.fixed_start);
   const open = flexible

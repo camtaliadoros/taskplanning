@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/today", label: "Today" },
   { href: "/timer", label: "Timer" },
   { href: "/week", label: "Week" },
+  { href: "/week/plan", label: "Plan the week" },
   { href: "/backlog", label: "Backlog" },
   { href: "/blocked", label: "Blocked" },
   { href: "/insights", label: "Insights" },
@@ -32,7 +33,7 @@ export function Nav() {
       </CaptureButton>
       <ul className="flex gap-1 overflow-x-auto md:flex-col md:gap-0.5">
         {LINKS.map(({ href, label }) => {
-          const active = pathname === href || pathname.startsWith(`${href}/`);
+          const active = pathname === href || (pathname.startsWith(`${href}/`) && !LINKS.some((l) => l.href !== href && l.href.startsWith(href) && pathname.startsWith(l.href)));
           return (
             <li key={href}>
               <Link

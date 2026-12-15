@@ -44,7 +44,9 @@ export function TodayView({
   tasks,
   projects,
   timer,
+  prompt,
 }: {
+  prompt?: React.ReactNode;
   today: string;
   areas: TodayArea[];
   tasks: Task[];
@@ -121,6 +123,8 @@ export function TodayView({
       </header>
 
       <NowPlaying data={timer} />
+
+      {prompt}
 
       <section aria-label="Today's hours" className="grid grid-cols-[repeat(auto-fit,minmax(100px,1fr))] gap-2">
         {areas.map((a) => (

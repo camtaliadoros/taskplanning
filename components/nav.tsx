@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/timer", label: "Timer" },
   { href: "/week", label: "Week" },
   { href: "/week/plan", label: "Plan the week" },
+  { href: "/cycle", label: "Cycle" },
   { href: "/backlog", label: "Backlog" },
   { href: "/blocked", label: "Blocked" },
   { href: "/insights", label: "Insights" },

@@ -213,6 +213,7 @@ function weekdaysInWords(days: number[]): string {
   if (days.length === 6) return `Every day except ${WEEKDAY_NAMES[[1, 2, 3, 4, 5, 6, 7].find((d) => !days.includes(d))! - 1]}`;
   if (days.join() === "1,2,3,4,5") return "Weekdays";
   if (days.join() === "6,7") return "Weekends";
+  if (days.length === 1) return `Every ${WEEKDAY_NAMES[days[0] - 1]}`;
   return listDays(days);
 }
 

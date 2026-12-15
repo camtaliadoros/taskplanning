@@ -55,7 +55,11 @@ export function WeekView({
   backlog,
   blocked,
   projects,
+  goal = null,
+  focus = null,
 }: {
+  goal?: { name: string; sentence: string | null; week: number; weeks: number } | null;
+  focus?: { body: string } | null;
   weekStart: string;
   today: string;
   fillTarget: number;
@@ -154,6 +158,7 @@ export function WeekView({
   return (
     <div className="flex flex-col gap-[18px] px-4 pt-7 pb-24 sm:px-[clamp(16px,3vw,36px)] md:pb-10">
       <WeekHeader weekStart={weekStart} today={today} />
+      <GoalBanner goal={goal} focus={focus} />
 
       <section aria-label="Hours this week" className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
         {areas.map((a) => {
@@ -300,6 +305,28 @@ export function WeekView({
           })()
         : null}
     </div>
+  );
+}
+
+/** The work cycle's goal at the top of the week, with the personal focus line under it. */
+function GoalBanner({ goal, focus }: { goal: { name: string; sentence: string | null; week: number; weeks: number } | null; focus: { body: string } | null }) {
+  if (!goal && !focus) return null;
+  return (
+    <section aria-label="Goal and focus" className="flex flex-col gap-1.5 rounded-2xl bg-fixed px-5 py-4 text-fixed-ink">
+      {goal ? (
+        <Link href="/cycle" className="flex flex-col gap-1">
+          <span className="text-xs font-bold tracking-[0.08em] uppercase opacity-75">
+            Work goal · week {goal.week} of {goal.weeks}
+          </span>
+          <span className="text-[17px] leading-snug font-semibold">{goal.sentence || goal.name}</span>
+        </Link>
+      ) : null}
+      {focus ? (
+        <span className="text-sm opacity-85">
+          <span className="font-bold">Personal focus:</span> {focus.body}
+        </span>
+      ) : null}
+    </section>
   );
 }
 

@@ -132,10 +132,10 @@ export function parseTaskForm(
   };
 }
 
-export function parseBlock(form: FormLike): { ok: true; note: string; checkBack: string | null } | { ok: false; error: string } {
-  const note = text(form, "blocked_note");
+export function parseBlock(form: FormLike): { ok: true; note: string | null; checkBack: string | null } | { ok: false; error: string } {
+  // What it's waiting on is optional: some blocks don't need explaining.
+  const note = text(form, "blocked_note") || null;
   const checkBack = text(form, "blocked_check_back") || null;
-  if (!note) return { ok: false, error: "Say what you're waiting on." };
   if (checkBack && !DATE.test(checkBack)) return { ok: false, error: "Pick a check-back date." };
   return { ok: true, note, checkBack };
 }

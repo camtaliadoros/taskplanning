@@ -254,7 +254,7 @@ export function WeekView({
             <button key={b.id} type="button" onClick={() => setEditing(b)} className="rounded-[10px] border border-line bg-surface px-3 py-2 text-left text-[13px]">
               <strong>{b.title}</strong>{" "}
               <span className="text-muted">
-                · {b.blocked_note}
+                {b.blocked_note ? ` · ${b.blocked_note}` : ""}
                 {b.blocked_check_back ? ` · ${checkBackLabel(b.blocked_check_back).replace("Check", "check")}` : ""}
               </span>
             </button>

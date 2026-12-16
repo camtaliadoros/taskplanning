@@ -81,8 +81,8 @@ describe("parseTaskForm", () => {
 });
 
 describe("parseBlock", () => {
-  it("needs a note", () => {
-    expect(parseBlock(fd({ blocked_note: "" })).ok).toBe(false);
+  it("takes an optional note", () => {
+    expect(parseBlock(fd({ blocked_note: "" }))).toEqual({ ok: true, note: null, checkBack: null });
     expect(parseBlock(fd({ blocked_note: "Waiting on client", blocked_check_back: "2026-12-12" }))).toEqual({
       ok: true,
       note: "Waiting on client",

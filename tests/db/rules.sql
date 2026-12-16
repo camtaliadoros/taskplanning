@@ -76,7 +76,9 @@ end $$;
 
 -- Status rules.
 select pg_temp.expect_error($$ update public.tasks set status = 'planned' where title = 'Edit gallery' $$, 'planned needs a date');
-select pg_temp.expect_error($$ update public.tasks set status = 'blocked' where title = 'Edit gallery' $$, 'blocked needs a note');
+-- Blocked doesn't need a note.
+update public.tasks set status = 'blocked' where title = 'Edit gallery';
+update public.tasks set status = 'backlog' where title = 'Edit gallery';
 select pg_temp.expect_error($$ update public.tasks set status = 'done' where title = 'Edit gallery' $$, 'done needs completed_at');
 update public.tasks set status = 'blocked', blocked_note = 'Waiting on client', blocked_check_back = '2026-12-12' where title = 'Edit gallery';
 update public.tasks set status = 'done', completed_at = now(), blocked_note = null where title = 'Edit gallery';

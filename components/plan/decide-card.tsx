@@ -32,7 +32,6 @@ export type Decision =
 export function isReady(d: Decision | undefined): boolean {
   if (!d) return false;
   if (d.kind === "move") return d.ready;
-  if (d.kind === "blocked") return d.note.trim().length > 0;
   if (d.kind === "breakdown") return d.titles.some((t) => t.trim());
   return true;
 }
@@ -235,7 +234,9 @@ export function DecideCard({
       {decision?.kind === "blocked" ? (
         <span className="flex flex-col gap-2 rounded-xl border-[1.5px] border-dashed border-blocked-line p-3">
           <label className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
-            What is it waiting on?
+            <span>
+              What is it waiting on? <span className="font-normal">(optional)</span>
+            </span>
             <input
               value={decision.note}
               onChange={(e) => onDecide({ ...decision, note: e.target.value })}

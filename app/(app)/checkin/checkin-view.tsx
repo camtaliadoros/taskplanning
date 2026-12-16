@@ -249,7 +249,7 @@ export function CheckinView({ today, areas, tasks, blocked }: { today: string; a
             <div key={t.id} className="flex flex-col gap-2">
               <span className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-semibold">Still waiting on {t.title}?</span>
-                <span className="text-[13px] text-muted">{t.blocked_note}</span>
+                {t.blocked_note ? <span className="text-[13px] text-muted">{t.blocked_note}</span> : null}
               </span>
               <span className="grid grid-cols-2 gap-2">
                 <button type="button" disabled={pending} onClick={() => checkBack(t, false)} className="min-h-11 rounded-[10px] border border-line bg-surface text-sm font-semibold">

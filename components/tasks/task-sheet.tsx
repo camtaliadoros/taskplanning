@@ -286,7 +286,7 @@ function BlockSection({
   if (task.status === "blocked") {
     return (
       <div className="flex flex-wrap items-center gap-3 border-t border-line p-5">
-        <span className="flex-1 text-sm text-ink-soft">Blocked: {task.blocked_note}</span>
+        <span className="flex-1 text-sm text-ink-soft">{task.blocked_note ? `Blocked: ${task.blocked_note}` : "Blocked"}</span>
         <button type="button" onClick={() => onRun(() => unblockTask(task.id))} className="min-h-11 rounded-xl border border-line-strong bg-surface px-4 text-sm font-bold">
           Unblock
         </button>
@@ -298,8 +298,10 @@ function BlockSection({
       <summary className="flex min-h-12 cursor-pointer items-center px-5 text-sm font-semibold">Waiting on someone? Mark blocked</summary>
       <form action={(fd) => onRun(() => blockTask(task.id, fd))} className="flex flex-col gap-3 px-5 pb-5">
         <label className={label}>
-          What are you waiting on?
-          <input name="blocked_note" required className={field} placeholder="Waiting on the client to pick images" />
+          <span>
+            What are you waiting on? <span className="font-normal text-muted">(optional)</span>
+          </span>
+          <input name="blocked_note" className={field} placeholder="Waiting on the client to pick images" />
         </label>
         <label className={label}>
           Check back on

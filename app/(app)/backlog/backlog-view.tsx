@@ -214,7 +214,7 @@ export function BacklogView({
                   {[area?.name, b.estimate_minutes ? formatEstimate(b.estimate_minutes) : null].filter(Boolean).join(" · ")}
                 </span>
               </button>
-              <p className="rounded-lg border border-line bg-surface px-2.5 py-2 text-sm leading-snug">{b.blocked_note}</p>
+              {b.blocked_note ? <p className="rounded-lg border border-line bg-surface px-2.5 py-2 text-sm leading-snug">{b.blocked_note}</p> : null}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="flex-1 text-xs text-muted">
                   {b.blocked_check_back ? <CheckBackText date={b.blocked_check_back} /> : "No check-back date"}

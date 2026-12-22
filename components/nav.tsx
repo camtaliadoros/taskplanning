@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/week/plan", label: "Plan the week" },
   { href: "/cycle", label: "Cycle" },
   { href: "/backlog", label: "Backlog" },
+  { href: "/routines", label: "Routines" },
   { href: "/blocked", label: "Blocked" },
   { href: "/insights", label: "Insights" },
   { href: "/settings", label: "Settings" },

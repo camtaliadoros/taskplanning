@@ -4,6 +4,8 @@ import {
   isoWeekKey,
   missedAction,
   pickRoomiestDays,
+  planRoutineCopies,
+  type RoutineCopy,
   routineOccurrences,
   weeklyMinutes,
   type RoutineSchedule,
@@ -174,5 +176,67 @@ describe("isoWeekKey", () => {
   it("uses ISO week years", () => {
     expect(isoWeekKey("2026-12-14")).toBe("2026-W51");
     expect(isoWeekKey("2027-01-21")).toBe("2027-W03");
+  });
+});
+
+describe("planRoutineCopies", () => {
+  const TODAY = "2026-12-16"; // Wednesday
+  const base = { title: "", area_id: "home", duration_minutes: 10, missed_policy: "skip" as const };
+  const workout = { ...routine({ id: "workout", days_of_week: [1, 2, 4, 5, 6, 7] }), ...base, title: "Workout", area_id: "personal", duration_minutes: 45 };
+  const plants = { ...routine({ id: "plants", rule: "every_n_days", interval: 3, day_mode: "any_day" }), ...base, title: "Water plants" };
+  const copy = (over: Partial<RoutineCopy>): RoutineCopy => ({
+    id: "c",
+    routine_id: "workout",
+    occurrence_key: "",
+    planned_date: null,
+    status: "planned",
+    routine_moved: false,
+    done_on: null,
+    ...over,
+  });
+
+  it("adds the missing copies from today, and nothing twice", () => {
+    const first = planRoutineCopies({ routines: [workout], copies: [], today: TODAY, weekStarts: [WEEK] });
+    expect(first.insert.map((c) => c.planned_date)).toEqual(["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"]);
+    expect(first.insert[0]).toMatchObject({ routine_id: "workout", title: "Workout", area_id: "personal", estimate_minutes: 45 });
+
+    const saved = first.insert.map((c, i) => copy({ id: `c${i}`, occurrence_key: c.occurrence_key, planned_date: c.planned_date }));
+    expect(planRoutineCopies({ routines: [workout], copies: saved, today: TODAY, weekStarts: [WEEK] })).toEqual({ skip: [], move: [], insert: [] });
+  });
+
+  it("skips yesterday's missed copy, or moves it once", () => {
+    const missed = copy({ id: "old", occurrence_key: "2026-12-15", planned_date: "2026-12-15" });
+    expect(planRoutineCopies({ routines: [workout], copies: [missed], today: TODAY, weekStarts: [] }).skip).toEqual(["old"]);
+
+    const moving = { ...workout, missed_policy: "move_once" as const };
+    const free = { personal: { [TODAY]: 60 } };
+    expect(planRoutineCopies({ routines: [moving], copies: [missed], today: TODAY, weekStarts: [], freeMinutes: free }).move).toEqual([{ id: "old", to: TODAY }]);
+    const movedBefore = { ...missed, routine_moved: true };
+    expect(planRoutineCopies({ routines: [moving], copies: [movedBefore], today: TODAY, weekStarts: [], freeMinutes: free }).skip).toEqual(["old"]);
+  });
+
+  it("waters the plants 3 days after they were last done, one copy at a time", () => {
+    const done = copy({ id: "d", routine_id: "plants", occurrence_key: "2026-12-14", planned_date: "2026-12-14", status: "done", done_on: "2026-12-15" });
+    const plan = planRoutineCopies({ routines: [plants], copies: [done], today: TODAY, weekStarts: [WEEK, "2026-12-21"] });
+    expect(plan.insert.map((c) => c.planned_date)).toEqual(["2026-12-18"]);
+  });
+
+  it("counts a skipped watering, so a missed one doesn't pile up", () => {
+    const open = copy({ id: "o", routine_id: "plants", occurrence_key: "2026-12-15", planned_date: "2026-12-15" });
+    const plan = planRoutineCopies({ routines: [plants], copies: [open], today: TODAY, weekStarts: [WEEK] });
+    expect(plan.skip).toEqual(["o"]);
+    expect(plan.insert.map((c) => c.planned_date)).toEqual(["2026-12-18"]);
+  });
+
+  it("spreads any-day routines around the time already taken", () => {
+    const washing = { ...routine({ id: "wash", day_mode: "any_day", times_per_period: 1 }), ...base, duration_minutes: 30 };
+    const bins = { ...routine({ id: "bins", day_mode: "any_day", times_per_period: 1 }), ...base, duration_minutes: 20 };
+    const free = { home: { "2026-12-17": 40, "2026-12-18": 35 } };
+    const plan = planRoutineCopies({ routines: [bins, washing], copies: [], today: TODAY, weekStarts: [WEEK], freeMinutes: free });
+    // Washing (longer) takes Thursday; that leaves Friday the roomiest for the bins.
+    expect(plan.insert.map((c) => [c.routine_id, c.planned_date])).toEqual([
+      ["wash", "2026-12-17"],
+      ["bins", "2026-12-18"],
+    ]);
   });
 });

@@ -237,3 +237,122 @@ function maxDate(a: ISODate, b?: ISODate): ISODate {
   return b && b > a ? b : a;
 }
 
+
+export type RoutineToPlan = RoutineSchedule & {
+  title: string;
+  area_id: string;
+  duration_minutes: number;
+  missed_policy: MissedPolicy;
+};
+
+/** A routine copy already on the plan (any status). */
+export type RoutineCopy = {
+  id: string;
+  routine_id: string;
+  occurrence_key: string;
+  planned_date: ISODate | null;
+  status: string;
+  routine_moved: boolean;
+  /** The London day it was ticked off, for done copies. */
+  done_on: ISODate | null;
+};
+
+export type NewRoutineCopy = {
+  routine_id: string;
+  occurrence_key: string;
+  planned_date: ISODate;
+  title: string;
+  area_id: string;
+  estimate_minutes: number;
+};
+
+export type RoutineCopyPlan = {
+  /** Open copies from earlier days to mark skipped. */
+  skip: string[];
+  /** Open copies from earlier days to move once. */
+  move: { id: string; to: ISODate }[];
+  /** New copies to add. */
+  insert: NewRoutineCopy[];
+};
+
+/**
+ * Bring routine copies up to date for the given weeks: deal with yesterday's missed
+ * copies, then add any copies that are missing. Pure; running it again on its own
+ * result changes nothing, so routines never stack.
+ *
+ * `freeMinutes` is per area, per day: the area's hours that day minus what is planned.
+ */
+export function planRoutineCopies(input: {
+  routines: readonly RoutineToPlan[];
+  copies: readonly RoutineCopy[];
+  today: ISODate;
+  weekStarts: readonly ISODate[];
+  workdaysByArea?: Record<string, number[]>;
+  freeMinutes?: Record<string, Record<ISODate, number>>;
+}): RoutineCopyPlan {
+  const { routines, today } = input;
+  const free: Record<string, Record<ISODate, number>> = {};
+  for (const [area, days] of Object.entries(input.freeMinutes ?? {})) free[area] = { ...days };
+  const take = (area: string, day: ISODate, minutes: number) => {
+    free[area] = free[area] ?? {};
+    free[area][day] = (free[area][day] ?? 0) - minutes;
+  };
+
+  const plan: RoutineCopyPlan = { skip: [], move: [], insert: [] };
+  const byId = new Map(routines.map((r) => [r.id, r]));
+  // The copies as they will stand after the missed ones are dealt with.
+  const copies = input.copies.map((c) => ({ ...c }));
+
+  for (const c of copies) {
+    if (c.status !== "planned" || !c.planned_date || c.planned_date >= today) continue;
+    const r = byId.get(c.routine_id);
+    const action = missedAction(c, r?.missed_policy ?? "skip", today, r?.duration_minutes ?? 0, r ? free[r.area_id] : {});
+    if (action.kind === "skip") {
+      plan.skip.push(c.id);
+      c.status = "skipped";
+    } else {
+      plan.move.push({ id: c.id, to: action.to });
+      c.planned_date = action.to;
+      c.routine_moved = true;
+      if (r) take(r.area_id, action.to, r.duration_minutes);
+    }
+  }
+
+  const ordered = [...routines].sort((a, b) => b.duration_minutes - a.duration_minutes || a.id.localeCompare(b.id));
+  for (const r of ordered) {
+    const mine = copies.filter((c) => c.routine_id === r.id);
+    const keys = new Set(mine.map((c) => c.occurrence_key));
+    const lastDate =
+      mine
+        .map((c) => (c.status === "done" ? c.done_on ?? c.planned_date : c.status === "skipped" ? c.planned_date : null))
+        .filter((d): d is ISODate => !!d)
+        .sort()
+        .at(-1) ?? null;
+    let hasOpenCopy = mine.some((c) => c.status === "planned");
+
+    for (const weekStart of input.weekStarts) {
+      const occ = routineOccurrences(r, weekStart, {
+        from: today,
+        workdays: input.workdaysByArea?.[r.area_id],
+        freeMinutes: free[r.area_id],
+        lastDate,
+        hasOpenCopy,
+      });
+      for (const o of occ) {
+        if (keys.has(o.key)) continue;
+        keys.add(o.key);
+        plan.insert.push({
+          routine_id: r.id,
+          occurrence_key: o.key,
+          planned_date: o.date,
+          title: r.title,
+          area_id: r.area_id,
+          estimate_minutes: r.duration_minutes,
+        });
+        take(r.area_id, o.date, r.duration_minutes);
+        if (r.rule === "every_n_days") hasOpenCopy = true;
+      }
+    }
+  }
+  return plan;
+}

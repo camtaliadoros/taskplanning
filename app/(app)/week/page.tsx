@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { loadWeekGoal } from "@/lib/db/cycles";
+import { syncRoutineCopies } from "@/lib/db/routines";
 import { createClient } from "@/lib/db/server";
 import { addDaysISO, todayISO, toUsualWeek, weekStartISO } from "@/lib/planning";
 import { WeekView } from "./week-view";
@@ -22,6 +23,7 @@ async function WeekContent({ searchParams }: Pick<PageProps<"/week">, "searchPar
   const weekEnd = addDaysISO(weekStart, 6);
 
   const supabase = await createClient();
+  await syncRoutineCopies(supabase, today, [weekStart]);
   const [areas, settings, capacity, capacityDays, tasks, backlog, blocked, projects, header] = await Promise.all([
     supabase.from("areas").select("id, name, colour, usual_week").order("sort_order"),
     supabase.from("user_settings").select("fill_target").maybeSingle(),

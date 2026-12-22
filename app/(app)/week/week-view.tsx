@@ -132,8 +132,11 @@ export function WeekView({
     if (!e.over) return;
     const target = String(e.over.id);
     const id = String(e.active.id);
-    if (target === BACKLOG) return move(id, null);
     const task = all.find((t) => t.id === id);
+    if (target === BACKLOG) {
+      if (task?.routine_id) return setMessage("Routines don't go in the backlog. Pause the routine on the Routines page instead.");
+      return move(id, null);
+    }
     if (!task || task.planned_date === target) return;
     const p = previewFor(id, target, null);
     if (p && !p.fits) setAsking({ id, date: target, bumpId: null });
@@ -219,7 +222,7 @@ export function WeekView({
                       key={t.id}
                       task={t}
                       area={areaById.get(t.area_id)}
-                      canPull={isThisWeek && !!t.planned_date && t.planned_date > today}
+                      canPull={isThisWeek && !t.routine_id && !!t.planned_date && t.planned_date > today}
                       onPull={() => move(t.id, today)}
                       onOpen={() => setEditing(t)}
                     />
@@ -434,6 +437,29 @@ function TaskCard({
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: task.id, disabled: fixed || done });
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined;
 
+  if (task.routine_id && !fixed) {
+    // Routines are quieter than tasks: one line, a repeat mark, the area's colour as a dot.
+    return (
+      <button
+        ref={setNodeRef}
+        type="button"
+        {...listeners}
+        {...attributes}
+        onClick={onOpen}
+        style={style}
+        aria-roledescription={done ? undefined : "Draggable routine"}
+        aria-label={`Routine: ${task.title}${done ? ", done" : ""}`}
+        className={`flex items-center gap-1.5 rounded-[10px] border border-line bg-surface px-2.5 py-1.5 text-left text-xs ${
+          done ? "opacity-50" : "cursor-grab touch-none active:cursor-grabbing"
+        } ${isDragging ? "z-20 shadow-lg" : ""}`}
+      >
+        <RepeatMark colour={s.dot} />
+        <span className={`min-w-0 flex-1 truncate font-semibold ${done ? "line-through" : ""}`}>{task.title}</span>
+        <span className="flex-none text-ink-soft tabular-nums">{formatEstimate(task.estimate_minutes)}</span>
+      </button>
+    );
+  }
+
   if (fixed) {
     const start = isoToLondon(task.fixed_start!).time;
     const end = task.fixed_end ? `–${isoToLondon(task.fixed_end).time}` : "";
@@ -560,6 +586,17 @@ function fixedFirst(a: Task, b: Task): number {
   if (a.fixed_start) return -1;
   if (b.fixed_start) return 1;
   return a.sort_order - b.sort_order;
+}
+
+function RepeatMark({ colour }: { colour: string }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={colour} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
+      <path d="M4 12a8 8 0 0 1 14-5.3L20 9" />
+      <path d="M20 4v5h-5" />
+      <path d="M20 12a8 8 0 0 1-14 5.3L4 15" />
+      <path d="M4 20v-5h5" />
+    </svg>
+  );
 }
 
 function Star() {
